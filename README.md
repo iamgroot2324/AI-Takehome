@@ -9,19 +9,20 @@ on prompt engineering, RAG chunking and prompt-injection defense.
 
 1. [Project Overview](#project-overview)
 2. [Assignment Objectives](#assignment-objectives)
-3. [Features](#features)
-4. [Technology Stack](#technology-stack)
-5. [Project Structure](#project-structure)
-6. [Prerequisites](#prerequisites)
-7. [Setup](#setup)
-8. [Running Part 1 - NLP Cleaner](#running-part-1---nlp-cleaner)
-9. [Running Part 2 - API Client](#running-part-2---api-client)
-10. [Expected Outputs](#expected-outputs)
-11. [Testing the API Fallback with a Broken URL](#testing-the-api-fallback-with-a-broken-url)
-12. [Running the Unit Tests](#running-the-unit-tests)
-13. [Implementation Details](#implementation-details)
-14. [Assumptions and Challenges](#assumptions-and-challenges)
-15. [Future Improvements](#future-improvements)
+3. [Rubric Coverage](#rubric-coverage)
+4. [Features](#features)
+5. [Technology Stack](#technology-stack)
+6. [Project Structure](#project-structure)
+7. [Prerequisites](#prerequisites)
+8. [Setup](#setup)
+9. [Running Part 1 - NLP Cleaner](#running-part-1---nlp-cleaner)
+10. [Running Part 2 - API Client](#running-part-2---api-client)
+11. [Expected Outputs](#expected-outputs)
+12. [Testing the API Fallback with a Broken URL](#testing-the-api-fallback-with-a-broken-url)
+13. [Running the Unit Tests](#running-the-unit-tests)
+14. [Implementation Details](#implementation-details)
+15. [Assumptions and Challenges](#assumptions-and-challenges)
+16. [Future Improvements](#future-improvements)
 
 ---
 
@@ -31,9 +32,9 @@ The project has three parts:
 
 | Part | File | What it does |
 |------|------|--------------|
-| 1 | `task1_nlp_cleaner.py` | Cleans raw support tickets (duplicates, empty queries, HTML), turns each query into keywords (lowercase, punctuation removal, tokenization, stop words, stemming), counts tickets per category, finds the top 5 keywords and saves `data/cleaned_tickets.json`. |
+| 1 | `task1_nlp_cleaner.py` | Cleans raw support tickets (duplicates, empty queries, HTML), turns each query into keywords (lowercase, punctuation removal, tokenization, stop-word removal, optional stemming bonus), counts tickets per category, finds the Top 5 keywords and saves `data/cleaned_tickets.json`. |
 | 2 | `task2_api_client.py` | Calls the JSONPlaceholder `/posts` API, converts the first five posts into RAG-ready documents and falls back to two mock documents if anything goes wrong. |
-| 3 | `ANSWERS.md` | Answers on prompt engineering and hallucinations, RAG document chunking, and AI safety / prompt injection. |
+| 3 | `ANSWERS.md` | Answers to the six Part 3 questions (A1-C2): prompt engineering and hallucinations, RAG document chunking, and AI safety / prompt injection. |
 
 ## Assignment Objectives
 
@@ -44,6 +45,15 @@ The project has three parts:
 5. Show awareness of AI safety and prompt injection.
 6. Follow good documentation and Git practices.
 
+## Rubric Coverage
+
+| Rubric category | Points | Where it is covered |
+|-----------------|--------|---------------------|
+| Environment, Git & README | 15 | `.venv` virtual environment, `requirements.txt`, this README (setup, run steps, assumptions, challenges), `ANSWERS.md`, small focused commits, `.gitignore` keeping `venv/`, `.venv/`, caches and `.env` out of Git |
+| Part 1: Python & Basic NLP | 35 (+2 bonus) | `task1_nlp_cleaner.py`: `clean_tickets()`, `preprocess_text()`, `analyze_tickets()`; bonus stemmer `stem_word()` |
+| Part 2: API & Error Handling | 25 | `task2_api_client.py`: `fetch_posts()` with `timeout=10`, `raise_for_status()`, `try`/`except`, timestamped logging, 2-document fallback |
+| Part 3: AI/RAG & Safety Concepts | 25 | `ANSWERS.md`: A1-A2 (prompts, temperature/top_p), B1-B2 (single vector, chunk overlap), C1-C2 (prompt injection, two guardrails) |
+
 ## Features
 
 **Part 1 - NLP Cleaner**
@@ -52,11 +62,14 @@ The project has three parts:
 - Strips HTML tags and decodes HTML entities (`&amp;` becomes `&`).
 - Skips malformed records (non-objects, missing or invalid `ticket_id`, non-text query) and logs why.
 - Never modifies the input data; every cleaned ticket is a new dictionary.
-- Text preprocessing: lowercase, punctuation removal, tokenization, stop-word removal
-  (193 grouped stop words) and a dependency-free plural stemmer (bonus).
+- Text preprocessing: lowercase, punctuation removal, tokenization and stop-word removal with a
+  predefined set of 193 grouped words that includes all 14 example words from the assignment.
 - Keeps hyphenated words and contractions together (`Wi-Fi` becomes `wifi`, `don't` becomes `dont`).
-- Counts tickets per category and finds the top 5 keywords with `collections.Counter`.
-- Saves each ticket with its original fields plus a `tokens` list.
+- Counts valid tickets per category, printed as `{"IT": 3, "HR": 2, "Finance": 1}`, and the
+  Top 5 keywords after stop-word removal with `collections.Counter`.
+- **Bonus (+2):** a dependency-free plural stemmer (`receipts` becomes `receipt`), enabled with
+  `preprocess_text(text, apply_stemming=True)`; the Top 5 after stemming is printed separately.
+- Saves each ticket with its original fields plus `tokens` and `stemmed_tokens` lists.
 - Handles missing or malformed JSON files with a clear error message and exit code `1`.
 
 **Part 2 - API Client**
@@ -69,7 +82,7 @@ The project has three parts:
 - Configurable URL (`--url`) and timeout (`--timeout`) for testing error handling.
 
 **Quality**
-- 62 unit tests using only the standard library (`unittest`, `unittest.mock`); the API is mocked,
+- 63 unit tests using only the standard library (`unittest`, `unittest.mock`); the API is mocked,
   so tests run offline. One optional live test calls the real API.
 - Type hints and docstrings on every function.
 
@@ -95,7 +108,7 @@ ai-intern-takehome/
 │   └── cleaned_tickets.json      # Output of Part 1 (6 tickets + tokens)
 ├── tests/
 │   ├── __init__.py
-│   ├── test_task1_nlp_cleaner.py # 36 tests for Part 1
+│   ├── test_task1_nlp_cleaner.py # 37 tests for Part 1
 │   └── test_task2_api_client.py  # 26 tests for Part 2 (1 optional live test)
 ├── task1_nlp_cleaner.py          # Part 1 - data cleaning and NLP
 ├── task2_api_client.py           # Part 2 - REST API client with fallback
@@ -194,13 +207,16 @@ Loaded 9 raw tickets -> 6 valid tickets (3 removed).
 SUPPORT TICKET ANALYSIS
 ================================================================
 Valid tickets analyzed: 6
+Tickets per category:   {"IT": 3, "HR": 2, "Finance": 1}
 
-Tickets per category:
-  IT         3
-  HR         2
-  Finance    1
+Top 5 keywords (after stop-word removal):
+  1. vpn          count: 2
+  2. days         count: 2
+  3. reset        count: 1
+  4. password     count: 1
+  5. urgent       count: 1
 
-Top 5 keywords:
+Bonus - top 5 keywords after stemming:
   1. vpn          count: 2
   2. day          count: 2
   3. reset        count: 1
@@ -209,10 +225,10 @@ Top 5 keywords:
 
 Keywords per ticket:
   T-101   reset, vpn, password, urgent
-  T-102   company, policy, remote, work, wfh, day
+  T-102   company, policy, remote, work, wfh, days
   T-103   laptop, screen, flickering, latest, windows, update
-  T-105   submit, travel, meal, expense, reimbursement, receipt
-  T-107   paid, sick, leave, day, intern, fulltime, employee
+  T-105   submit, travel, meal, expense, reimbursement, receipts
+  T-107   paid, sick, leave, days, interns, fulltime, employees
   T-108   connect, office, wifi, network, vpn, ubuntu, linux
 
 Processed tickets saved to: <project folder>/data/cleaned_tickets.json
@@ -223,16 +239,20 @@ One record from `data/cleaned_tickets.json` (the file lists one token per line; 
 
 ```json
 {
-  "ticket_id": "T-101",
-  "category": "IT",
-  "query": "How do I reset my VPN password?? Urgent!!",
-  "status": "open",
-  "tokens": ["reset", "vpn", "password", "urgent"]
+  "ticket_id": "T-105",
+  "category": "Finance",
+  "query": "How can I submit my travel & meal expense reimbursement receipts?",
+  "status": "closed",
+  "tokens": ["submit", "travel", "meal", "expense", "reimbursement", "receipts"],
+  "stemmed_tokens": ["submit", "travel", "meal", "expense", "reimbursement", "receipt"]
 }
 ```
 
-> Only `vpn` and `day` (from "days") appear twice in the sample data. The other three keywords
-> are tied at 1; `Counter.most_common()` keeps ties in the order the words were first seen.
+The raw T-101 query `" How do I reset my VPN password??<br>Urgent!! "` is saved as
+`"How do I reset my VPN password?? Urgent!!"`: the `<br>` tag and the outer spaces are removed.
+
+> Only `vpn` and `days` appear twice in the sample data. The other three keywords are tied
+> at 1; `Counter.most_common()` keeps ties in the order the words were first seen.
 
 ### Part 2 (live API)
 
@@ -301,7 +321,7 @@ From the project root (with the virtual environment active):
 python -m unittest discover -v
 ```
 
-Result: `Ran 62 tests ... OK (skipped=1)`. The skipped test is the optional live API test.
+Result: `Ran 63 tests ... OK (skipped=1)`. The skipped test is the optional live API test.
 To include it:
 
 ```powershell
@@ -318,9 +338,9 @@ What the tests cover:
 
 | Area | Covered cases |
 |------|---------------|
-| Cleaning | duplicates (first kept), `null` / empty / whitespace queries, HTML tags and entities, `<`/`>` in plain text, whitespace, malformed records, extra fields preserved, input not modified |
-| Preprocessing | lowercase, punctuation, tokenization, required stop words, hyphenated words and contractions, stemming on/off, non-text input |
-| Analysis | category counts, top-5 keywords, valid JSON output with `tokens`, printed summary, full pipeline on the sample data |
+| Cleaning | duplicates (first kept), `null` / empty / whitespace queries, HTML tags and entities (including the `<br>` in the sample data), `<`/`>` in plain text, whitespace, malformed records, extra fields preserved, input not modified |
+| Preprocessing | lowercase, punctuation, tokenization, required stop words, hyphenated words and contractions, stemming off by default and on for the bonus, non-text input |
+| Analysis | category counts (exact `{"IT": 3, "HR": 2, "Finance": 1}` output), Top 5 keywords, stemmed Top 5 bonus, valid JSON output with `tokens`, printed summary, full pipeline on the sample data |
 | File errors | missing file, invalid JSON, JSON that is not a list, exit codes `0`/`1` |
 | API success | exactly five documents, exact transformation, word counts, `timeout=10`, configurable URL, start/success logs |
 | API failures | `Timeout`, `ConnectTimeout`, `ConnectionError`, HTTP 404 and 500, other `RequestException`, invalid JSON, object instead of list, empty list, missing fields, malformed URL |
@@ -338,9 +358,9 @@ not needed to run the project).
 | `load_tickets(path)` | Reads the JSON file. Raises `TicketDataError` with a clear message if the file is missing, unreadable, invalid JSON or not a list. |
 | `clean_query(text)` | Removes HTML tags with a regex, decodes HTML entities with `html.unescape()`, collapses whitespace and strips the ends. |
 | `clean_tickets(tickets)` | Validates each record, cleans the query, skips empty/malformed records and duplicates (tracked in a `set`), and returns **new** dictionaries. |
-| `preprocess_text(text)` | Lowercase, join hyphenated words, replace non-alphanumeric characters with spaces, split into tokens, remove stop words, stem. |
-| `stem_word(word)` | Rule-based plural stemmer: `policies`->`policy`, `receipts`->`receipt`, `addresses`->`address`; leaves `status`, `access`, short words and exceptions such as `windows` unchanged. |
-| `analyze_tickets(tickets)` | Adds `tokens` to each ticket, counts categories and keywords with `Counter`, saves JSON and prints the summary. Returns the results for reuse and testing. |
+| `preprocess_text(text)` | Lowercase, join hyphenated words, replace non-alphanumeric characters with spaces, split into tokens, remove stop words. With `apply_stemming=True` it also stems each word (bonus). |
+| `stem_word(word)` | Bonus rule-based plural stemmer: `policies`->`policy`, `receipts`->`receipt`, `addresses`->`address`; leaves `status`, `access`, short words and exceptions such as `windows` unchanged. |
+| `analyze_tickets(tickets)` | Adds `tokens` and `stemmed_tokens` to each ticket, counts categories and keywords with `Counter` (required Top 5 after stop-word removal, plus the stemmed Top 5 bonus), saves JSON and prints the summary. Returns the results for reuse and testing. |
 | `main()` | Parses `--input`/`--output`, configures logging, runs the pipeline and returns exit code `0` or `1`. |
 
 Processing order inside `clean_tickets`: structure check, then query check, then cleaning,
@@ -368,6 +388,18 @@ The order of the `except` blocks is deliberate, because Python uses the first ma
 ## Assumptions and Challenges
 
 **Assumptions**
+- **The `<br>` in T-101.** In the assignment document, the HTML example in "remove any HTML tags
+  (like `<br>`)" and the middle of both T-101 queries appear as line breaks: the document
+  rendered its `<br>` tags. A raw line break is not valid inside a JSON string, so
+  `data/support_tickets.json` stores T-101 as `password??<br>Urgent!!`. Every other value is
+  exactly as given.
+- **Top 5 before stemming.** The assignment asks for the Top 5 keywords "after stop-word
+  removal" and lists stemming as an optional bonus. So stemming is off by default, the required
+  Top 5 uses the plain tokens (`days`) and the stemmed Top 5 (`day`) is printed separately.
+- **Stop words.** The assignment gives 14 example stop words ("e.g."). The predefined set has all
+  14 plus other common English stop words (193 in total). On this dataset the larger set also
+  removes `many`, `get` and `cannot`; the Top 5 and the category counts are the same as with the
+  14-word example set.
 - A ticket without a text `ticket_id` is skipped, because it cannot be deduplicated or traced.
 - If the first copy of a duplicate ticket is invalid but a later copy is valid, the valid copy is kept.
 - A missing or blank category becomes `"Unknown"` so it is still counted.
@@ -387,6 +419,8 @@ The order of the `except` blocks is deliberate, because Python uses the first ma
   are built in memory, so `raise_for_status()` and `.json()` behave exactly as in production.
 - **Tokenizing "Wi-Fi":** plain punctuation removal would produce the meaningless tokens `wi`
   and `fi`, so hyphens and apostrophes inside words are removed first.
+- **Reading the sample data correctly:** the copied assignment text showed line breaks where the
+  `<br>` tags were (see Assumptions), which would have produced invalid JSON.
 
 ## Future Improvements
 
