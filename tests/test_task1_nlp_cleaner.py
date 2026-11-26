@@ -113,7 +113,10 @@ class CleanTicketsTests(unittest.TestCase):
             [ticket["ticket_id"] for ticket in cleaned],
             ["T-101", "T-102", "T-103", "T-105", "T-107", "T-108"],
         )
+        # T-101 contains a <br> tag in the raw data; it must be gone after cleaning.
+        self.assertIn("<br>", raw_tickets[0]["query"])
         self.assertEqual(cleaned[0]["query"], "How do I reset my VPN password?? Urgent!!")
+        self.assertFalse(any("<" in ticket["query"] for ticket in cleaned))
 
 
 class PreprocessTextTests(unittest.TestCase):
