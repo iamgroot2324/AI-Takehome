@@ -1,0 +1,86 @@
+[
+  {
+    "ticket_id": "T-101",
+    "category": "IT",
+    "query": "How do I reset my VPN password?? Urgent!!",
+    "status": "open",
+    "tokens": [
+      "reset",
+      "vpn",
+      "password",
+      "urgent"
+    ]
+  },
+  {
+    "ticket_id": "T-102",
+    "category": "HR",
+    "query": "What is the company policy on remote work and WFH days?",
+    "status": "closed",
+    "tokens": [
+      "company",
+      "policy",
+      "remote",
+      "work",
+      "wfh",
+      "day"
+    ]
+  },
+  {
+    "ticket_id": "T-103",
+    "category": "IT",
+    "query": "My laptop screen is flickering after the latest Windows update...",
+    "status": "open",
+    "tokens": [
+      "laptop",
+      "screen",
+      "flickering",
+      "latest",
+      "windows",
+      "update"
+    ]
+  },
+  {
+    "ticket_id": "T-105",
+    "category": "Finance",
+    "query": "How can I submit my travel & meal expense reimbursement receipts?",
+    "status": "closed",
+    "tokens": [
+      "submit",
+      "travel",
+      "meal",
+      "expense",
+      "reimbursement",
+      "receipt"
+    ]
+  },
+  {
+    "ticket_id": "T-107",
+    "category": "HR",
+    "query": "How many paid sick leave days do interns and full-time employees get?",
+    "status": "open",
+    "tokens": [
+      "paid",
+      "sick",
+      "leave",
+      "day",
+      "intern",
+      "fulltime",
+      "employee"
+    ]
+  },
+  {
+    "ticket_id": "T-108",
+    "category": "IT",
+    "query": "Cannot connect to the office Wi-Fi network or VPN from Ubuntu Linux.",
+    "status": "open",
+    "tokens": [
+      "connect",
+      "office",
+      "wifi",
+      "network",
+      "vpn",
+      "ubuntu",
+      "linux"
+    ]
+  }
+]
