@@ -156,16 +156,16 @@ class PreprocessTextTests(unittest.TestCase):
         )
         self.assertEqual(cleaner.preprocess_text("I don't have access"), ["access"])
 
-    def test_applies_stemming_by_default(self):
+    def test_stemming_is_off_by_default(self):
         self.assertEqual(
             cleaner.preprocess_text("expense receipts and policies"),
-            ["expense", "receipt", "policy"],
+            ["expense", "receipts", "policies"],
         )
 
-    def test_stemming_can_be_turned_off(self):
+    def test_stemming_bonus_can_be_turned_on(self):
         self.assertEqual(
-            cleaner.preprocess_text("expense receipts and policies", apply_stemming=False),
-            ["expense", "receipts", "policies"],
+            cleaner.preprocess_text("expense receipts and policies", apply_stemming=True),
+            ["expense", "receipt", "policy"],
         )
 
     def test_sample_query(self):
@@ -237,8 +237,18 @@ class AnalyzeTicketsTests(unittest.TestCase):
             [("vpn", 6), ("password", 5), ("email", 4), ("laptop", 3), ("printer", 2)],
         )
 
+    def test_stemmed_ranking_merges_singular_and_plural(self):
+        tickets = [
+            {"ticket_id": "T-1", "category": "Finance", "query": "Lost receipt"},
+            {"ticket_id": "T-2", "category": "Finance", "query": "Missing receipts"},
+        ]
+        result = self.analyze(tickets)
+        self.assertIn(("receipt", 1), result["top_keywords"])
+        self.assertIn(("receipts", 1), result["top_keywords"])
+        self.assertEqual(result["top_stemmed_keywords"][0], ("receipt", 2))
+
     def test_saves_valid_json_with_original_fields_and_tokens(self):
-        ticket = {"ticket_id": "T-1", "category": "IT", "query": "Reset my VPN password"}
+        ticket = {"ticket_id": "T-1", "category": "IT", "query": "Reset my VPN passwords"}
         ticket["status"] = "open"
         self.analyze([ticket])
         with self.output_path.open(encoding="utf-8") as file:
@@ -248,9 +258,10 @@ class AnalyzeTicketsTests(unittest.TestCase):
             [{
                 "ticket_id": "T-1",
                 "category": "IT",
-                "query": "Reset my VPN password",
+                "query": "Reset my VPN passwords",
                 "status": "open",
-                "tokens": ["reset", "vpn", "password"],
+                "tokens": ["reset", "vpn", "passwords"],
+                "stemmed_tokens": ["reset", "vpn", "password"],
             }],
         )
 
@@ -265,22 +276,33 @@ class AnalyzeTicketsTests(unittest.TestCase):
         printed = io.StringIO()
         with redirect_stdout(printed):
             cleaner.analyze_tickets(tickets, output_path=self.output_path)
-        self.assertIn("Tickets per category", printed.getvalue())
-        self.assertIn("Top 5 keywords", printed.getvalue())
+        self.assertIn('Tickets per category:   {"IT": 1}', printed.getvalue())
+        self.assertIn("Top 5 keywords (after stop-word removal)", printed.getvalue())
+        self.assertIn("Bonus - top 5 keywords after stemming", printed.getvalue())
         self.assertIn("vpn", printed.getvalue())
 
     def test_full_pipeline_on_sample_dataset(self):
         raw_tickets = cleaner.load_tickets(cleaner.DEFAULT_INPUT_FILE)
-        result = self.analyze(cleaner.clean_tickets(raw_tickets))
+        printed = io.StringIO()
+        with redirect_stdout(printed):
+            result = cleaner.analyze_tickets(
+                cleaner.clean_tickets(raw_tickets), output_path=self.output_path
+            )
+        # The exact example given in the assignment:
         self.assertEqual(result["category_counts"], {"IT": 3, "HR": 2, "Finance": 1})
+        self.assertIn('{"IT": 3, "HR": 2, "Finance": 1}', printed.getvalue())
         self.assertEqual(
             result["top_keywords"],
+            [("vpn", 2), ("days", 2), ("reset", 1), ("password", 1), ("urgent", 1)],
+        )
+        self.assertEqual(
+            result["top_stemmed_keywords"],
             [("vpn", 2), ("day", 2), ("reset", 1), ("password", 1), ("urgent", 1)],
         )
         with self.output_path.open(encoding="utf-8") as file:
             saved = json.load(file)
         self.assertEqual(len(saved), 6)
-        self.assertTrue(all("tokens" in ticket for ticket in saved))
+        self.assertTrue(all("tokens" in ticket and "stemmed_tokens" in ticket for ticket in saved))
 
 
 class LoadTicketsTests(unittest.TestCase):

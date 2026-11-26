@@ -9,6 +9,12 @@
       "vpn",
       "password",
       "urgent"
+    ],
+    "stemmed_tokens": [
+      "reset",
+      "vpn",
+      "password",
+      "urgent"
     ]
   },
   {
@@ -17,6 +23,14 @@
     "query": "What is the company policy on remote work and WFH days?",
     "status": "closed",
     "tokens": [
+      "company",
+      "policy",
+      "remote",
+      "work",
+      "wfh",
+      "days"
+    ],
+    "stemmed_tokens": [
       "company",
       "policy",
       "remote",
@@ -37,6 +51,14 @@
       "latest",
       "windows",
       "update"
+    ],
+    "stemmed_tokens": [
+      "laptop",
+      "screen",
+      "flickering",
+      "latest",
+      "windows",
+      "update"
     ]
   },
   {
@@ -45,6 +67,14 @@
     "query": "How can I submit my travel & meal expense reimbursement receipts?",
     "status": "closed",
     "tokens": [
+      "submit",
+      "travel",
+      "meal",
+      "expense",
+      "reimbursement",
+      "receipts"
+    ],
+    "stemmed_tokens": [
       "submit",
       "travel",
       "meal",
@@ -62,6 +92,15 @@
       "paid",
       "sick",
       "leave",
+      "days",
+      "interns",
+      "fulltime",
+      "employees"
+    ],
+    "stemmed_tokens": [
+      "paid",
+      "sick",
+      "leave",
       "day",
       "intern",
       "fulltime",
@@ -74,6 +113,15 @@
     "query": "Cannot connect to the office Wi-Fi network or VPN from Ubuntu Linux.",
     "status": "open",
     "tokens": [
+      "connect",
+      "office",
+      "wifi",
+      "network",
+      "vpn",
+      "ubuntu",
+      "linux"
+    ],
+    "stemmed_tokens": [
       "connect",
       "office",
       "wifi",

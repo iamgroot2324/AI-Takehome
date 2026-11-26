@@ -6,8 +6,8 @@ each query into a list of meaningful keywords and prints a short analysis.
 Pipeline:
     1. load_tickets()     Read the raw tickets from a JSON file safely.
     2. clean_tickets()    Remove duplicates, empty queries and HTML tags.
-    3. preprocess_text()  Lowercase, remove punctuation, tokenize, remove
-                          stop words and apply light stemming.
+    3. preprocess_text()  Lowercase, remove punctuation, tokenize and remove
+                          stop words (optional bonus: light stemming).
     4. analyze_tickets()  Count tickets per category, find the top keywords
                           and save the processed tickets to a JSON file.
 
@@ -290,7 +290,7 @@ def stem_word(word: str) -> str:
     return word
 
 
-def preprocess_text(text: str, apply_stemming: bool = True) -> list[str]:
+def preprocess_text(text: str, apply_stemming: bool = False) -> list[str]:
     """Turn raw text into a list of meaningful, normalized keywords.
 
     Steps:
@@ -299,15 +299,19 @@ def preprocess_text(text: str, apply_stemming: bool = True) -> list[str]:
         3. Replace punctuation and special characters with spaces.
         4. Tokenize: split the text into individual words.
         5. Remove stop words such as "the", "how" and "my".
-        6. Optionally stem plural words ("receipts" -> "receipt").
+        6. Optional bonus (apply_stemming=True): stem plural words
+           ("receipts" -> "receipt").
 
-    Example:
+    Examples:
         >>> preprocess_text(" How do I reset my VPN password?? Urgent!! ")
         ['reset', 'vpn', 'password', 'urgent']
+        >>> preprocess_text("Submit my expense receipts", apply_stemming=True)
+        ['submit', 'expense', 'receipt']
 
     Args:
         text: The text to process. Non-text input (e.g. None) gives [].
-        apply_stemming: Whether to run stem_word() on every keyword.
+        apply_stemming: Also run stem_word() on every keyword. Off by
+            default, because stemming is the optional bonus step.
 
     Returns:
         A list of lowercase, alphanumeric keywords.
@@ -335,49 +339,71 @@ def analyze_tickets(
 ) -> dict[str, Any]:
     """Tokenize the tickets, compute statistics, save them and print a summary.
 
+    The required Top 5 keywords are counted on the tokens after stop-word
+    removal, exactly as the assignment asks. The Top 5 after stemming is
+    counted separately to show the optional bonus.
+
     Args:
         cleaned_tickets: Tickets returned by clean_tickets().
         output_path: Where to save the processed tickets as JSON.
 
     Returns:
-        A dictionary with three keys:
-            "processed_tickets": the tickets, each with an extra "tokens" list
-            "category_counts":   {category: number of valid tickets}
-            "top_keywords":      [(keyword, count), ...] - the 5 most common
+        A dictionary with four keys:
+            "processed_tickets":    tickets with extra "tokens" and
+                                    "stemmed_tokens" lists
+            "category_counts":      {category: number of valid tickets}
+            "top_keywords":         [(keyword, count), ...] - the 5 most common
+            "top_stemmed_keywords": the same, counted after stemming (bonus)
 
     Raises:
         OSError: If the output file cannot be written.
     """
-    # {**ticket, ...} copies every original field and adds the new "tokens" field.
-    processed_tickets = [
-        {**ticket, "tokens": preprocess_text(ticket.get("query", ""))}
-        for ticket in cleaned_tickets
-    ]
+    processed_tickets = []
+    for ticket in cleaned_tickets:
+        query = ticket.get("query", "")
+        processed_ticket = dict(ticket)  # a copy, so the caller's data is not changed
+        processed_ticket["tokens"] = preprocess_text(query)
+        processed_ticket["stemmed_tokens"] = preprocess_text(query, apply_stemming=True)
+        processed_tickets.append(processed_ticket)
 
     category_counts = Counter(
         ticket.get("category", UNKNOWN_CATEGORY) for ticket in processed_tickets
     )
 
     keyword_counts: Counter[str] = Counter()
+    stemmed_keyword_counts: Counter[str] = Counter()
     for ticket in processed_tickets:
         keyword_counts.update(ticket["tokens"])
+        stemmed_keyword_counts.update(ticket["stemmed_tokens"])
+
     # most_common() sorts by count; ties keep the order in which words first appeared.
     top_keywords = keyword_counts.most_common(TOP_KEYWORD_COUNT)
+    top_stemmed_keywords = stemmed_keyword_counts.most_common(TOP_KEYWORD_COUNT)
 
     save_json(processed_tickets, output_path)
-    print_summary(processed_tickets, category_counts, top_keywords, output_path)
+    print_summary(
+        processed_tickets, category_counts, top_keywords, top_stemmed_keywords, output_path
+    )
 
     return {
         "processed_tickets": processed_tickets,
         "category_counts": dict(category_counts),
         "top_keywords": top_keywords,
+        "top_stemmed_keywords": top_stemmed_keywords,
     }
+
+
+def print_keyword_ranking(keywords: list[tuple[str, int]]) -> None:
+    """Print (keyword, count) pairs as a numbered list."""
+    for rank, (keyword, count) in enumerate(keywords, start=1):
+        print(f"  {rank}. {keyword:<12} count: {count}")
 
 
 def print_summary(
     processed_tickets: list[dict[str, Any]],
     category_counts: Counter[str],
     top_keywords: list[tuple[str, int]],
+    top_stemmed_keywords: list[tuple[str, int]],
     output_path: Path,
 ) -> None:
     """Print a clear, human-readable report of the analysis."""
@@ -386,14 +412,14 @@ def print_summary(
     print("SUPPORT TICKET ANALYSIS")
     print(divider)
     print(f"Valid tickets analyzed: {len(processed_tickets)}")
+    # json.dumps() prints the counts in the same format as the assignment's example.
+    print(f"Tickets per category:   {json.dumps(dict(category_counts))}")
 
-    print("\nTickets per category:")
-    for category, count in category_counts.most_common():
-        print(f"  {category:<10} {count}")
+    print(f"\nTop {TOP_KEYWORD_COUNT} keywords (after stop-word removal):")
+    print_keyword_ranking(top_keywords)
 
-    print(f"\nTop {TOP_KEYWORD_COUNT} keywords:")
-    for rank, (keyword, count) in enumerate(top_keywords, start=1):
-        print(f"  {rank}. {keyword:<12} count: {count}")
+    print(f"\nBonus - top {TOP_KEYWORD_COUNT} keywords after stemming:")
+    print_keyword_ranking(top_stemmed_keywords)
 
     print("\nKeywords per ticket:")
     for ticket in processed_tickets:
